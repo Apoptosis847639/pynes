@@ -20,6 +20,10 @@ def clamp(x: int, minVal: int, maxVal: int) -> int:
     return max(minVal, min(x, maxVal))
 
 
+def isInbetween(x: int, minVal: int, maxVal: int) -> bool:
+    return x > min and x < max
+
+
 class byte_signed():
     def __init__(self, number):
         self.number = clamp(number, -128, 127)
@@ -48,7 +52,7 @@ class byte_signed():
 class unsigned_dual_byte():
     def __init__(self, number):
         if number > 65536:
-            raise ValueError
+            self.number = 65536
         self.number = number
 
     def set(self, new_number: int):
@@ -59,8 +63,16 @@ class unsigned_dual_byte():
 
     def inc(self, inc_by: int):
         if inc_by < 0:
-            pass
+            self.dec(self, inc_by.__abs__)
         if self.number + inc_by > 65536:
-            self.number = (self.number + inc_by) - 65536
+            self.number = 0
         else:
             self.number += inc_by
+
+    def dec(self, dec_by: int):
+        if dec_by < 0:
+            self.inc(self, dec_by.__abs__())
+        elif self.number - dec_by < 0:
+            self.number = 65536
+        else:
+            self.number -= dec_by
