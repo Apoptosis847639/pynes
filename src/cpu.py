@@ -1,0 +1,77 @@
+from .utils import byte_signed, unsigned_dual_byte, isInbetween, hexToInt
+
+
+class CPU:
+
+    def __init__(self):
+        # Define registers
+        self.accumulator = byte_signed(0)
+        self.index_x = byte_signed(0)
+        self.index_y = byte_signed(0)
+        self.program_counter = unsigned_dual_byte(0)
+        self.stack_pointer = byte_signed(0)
+
+        # Status Registers, Top is most significant, bottom is least
+        self.negative = False
+        self.overflow = False
+        self.always1 = True
+        self.bFlag = False
+        self.decimal = False
+        self.interrupt_disable = False
+        self.zero = False
+        self.carry = False
+
+        # address space stuff
+
+        # $0000-$1FFF - RAM(and it's mirrors)
+        self.RAM = [byte_signed(0)] * hexToInt('0x0800')
+        self.RAM_mirror1 = self.RAM
+        self.RAM_mirror2 = self.RAM
+        self.RAM_mirror3 = self.RAM
+
+        # $2000 - $2007 - PPU Registers
+        # TODO - Add PPU Registers
+
+        # $2008 - $3FFF - Mirror of PPU Registers(for some reason?)
+
+        # $4000 - $4017 - APU and IO stuff
+        # $4018 - $401F - Testing Stuff
+
+        # $4020 - $FFFF - Cartridge Stuff
+        # - $6000 - $7FFF - Cartridge RAM(if present)
+        # - $8000 - $FFFF - Cartridge ROM
+
+    def read(self, address: int) -> int:
+        # Reads a value from memory
+        if isInbetween(int(address), 0, hexToInt('0x07FF')):
+            return self.RAM[address].get()
+        elif isInbetween(address, hexToInt('0x0800'), hexToInt('0x0FFF')):
+            return self.RAM_mirror1[address - hexToInt('0x0800')].get()
+        elif isInbetween(address, hexToInt('0x1000'), hexToInt('0x17FF')):
+            return self.RAM_mirror2[address - (hexToInt('0x0800') * 2)].get()
+        elif isInbetween(address, hexToInt('0x1800'), hexToInt('0x1FFF')):
+            return self.RAM_mirror3[address - (hexToInt('0x0800') * 3)].get()
+        else:
+            raise NotImplementedError
+
+    def write(self, address: int, value: byte_signed):
+        if isInbetween(address, 0, hexToInt('0x07FF')):
+            self.RAM[address] = value
+            self.RAM_mirror1 = self.RAM
+            self.RAM_mirror2 = self.RAM
+            self.RAM_mirror3 = self.RAM
+        elif isInbetween(address, hexToInt('0x0800'), hexToInt('0x0FFF')):
+            self.RAM_mirror1[address - hexToInt('0x0800')] = value
+            self.RAM = self.RAM_mirror1
+            self.RAM_mirror2 = self.RAM_mirror1
+            self.RAM_mirror3 = self.RAM_mirror1
+        elif isInbetween(address, hexToInt('0x1000'), hexToInt('0x17FF')):
+            self.RAM_mirror2[address - (hexToInt('0x0800') * 2)] = value
+            self.RAM = self.RAM_mirror2
+            self.RAM_mirror1 = self.RAM_mirror2
+            self.RAM_mirror3 = self.RAM_mirror3
+        elif isInbetween(address, hexToInt('0x1800'), hexToInt('0x1FFF')):
+            self.RAM_mirror3[address - (hexToInt('0x0800') * 3)] = value
+            self.RAM = self.RAM_mirror3
+            self.RAM_mirror1 = self.RAM_mirror3
+            self.RAM_mirror2 = self.RAM_mirror3
