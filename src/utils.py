@@ -21,7 +21,7 @@ def clamp(x: int, minVal: int, maxVal: int) -> int:
 
 
 def isInbetween(x: int, minVal: int, maxVal: int) -> bool:
-    return x > min and x < max
+    return x > minVal and x < maxVal
 
 
 class byte_signed():
