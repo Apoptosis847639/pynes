@@ -15,6 +15,9 @@ class testUtils(unittest.TestCase):
     def test_clamping_func_max(self):
         self.assertEqual(59, utils.clamp(465, 10, 59))
 
+    def test_isInbetween(self):
+        self.assertEqual(True, utils.isInbetween(7, 1, 9))
+
     def test_byte_set_clamp(self):
         test_byte = utils.byte_signed(0)
         test_byte.set(130)
