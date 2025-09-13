@@ -24,6 +24,10 @@ def isInbetween(x: int, minVal: int, maxVal: int) -> bool:
     return x > minVal and x < maxVal
 
 
+def hexToInt(x: str) -> int:
+    return int(x, 16)
+
+
 class byte_signed():
     def __init__(self, number):
         self.number = clamp(number, -128, 127)
