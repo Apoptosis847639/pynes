@@ -80,3 +80,6 @@ class unsigned_dual_byte():
             self.number = 65536
         else:
             self.number -= dec_by
+
+    def get(self) -> int:
+        return self.number
