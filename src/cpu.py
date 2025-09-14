@@ -4,6 +4,9 @@ from .utils import byte_signed, unsigned_dual_byte, isInbetween, hexToInt
 class CPU:
 
     def __init__(self):
+        # Cycle Warning
+        self.cycle_wait = 0
+
         # Define registers
         self.accumulator = byte_signed(0)
         self.index_x = byte_signed(0)
@@ -75,3 +78,33 @@ class CPU:
             self.RAM = self.RAM_mirror3
             self.RAM_mirror1 = self.RAM_mirror3
             self.RAM_mirror2 = self.RAM_mirror3
+        elif isInbetween(address, hexToInt('0x8000'), hexToInt('0xFFFF')):
+            print("Emulator tried to write to Cartridge rom, ignoring request")
+        else:
+            raise NotImplementedError
+
+    def set_flags(self, result):
+        if result > hexToInt('0xFF'):
+            self.overflow = True
+        if result < 0:
+            self.negative = True
+        if result == 0:
+            self.zero = True
+
+    def cycle(self):
+        if self.cycle_wait > 0:
+            self.cycle_wait -= 1
+            return
+        match self.read(self.program_counter.get()):
+            case hexToInt('0x69'):
+                # Add with carry - Immediate
+                self.accumulator = self.accumulator + \
+                    self.read(self.program_counter + 1) + \
+                    (1 if self.carry else 0)
+                self.cycle_wait += 1
+            case hexToInt('0x65'):
+                # Add with carry - Zero Page
+                pass
+            case _:
+                # NOP Insturction
+                self.cycle_wait += 1
