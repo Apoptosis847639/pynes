@@ -1,0 +1,7 @@
+#Mac Stuff
+.DS_Store
+
+#Python Caching??
+.pytest_cache
+__pycache__
+src/__pycache__
