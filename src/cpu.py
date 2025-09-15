@@ -46,7 +46,7 @@ class CPU:
 
     def read(self, address: int) -> int:
         # Reads a value from memory
-        if isInbetween(int(address), 0, hexToInt('0x07FF')):
+        if isInbetween(address, 0, hexToInt('0x07FF')):
             return self.RAM[address].get()
         elif isInbetween(address, hexToInt('0x0800'), hexToInt('0x0FFF')):
             return self.RAM_mirror1[address - hexToInt('0x0800')].get()
@@ -81,6 +81,7 @@ class CPU:
         elif isInbetween(address, hexToInt('0x8000'), hexToInt('0xFFFF')):
             print("Emulator tried to write to Cartridge rom, ignoring request")
         else:
+            print(str(address) + ' is unimplemented, lol')
             raise NotImplementedError
 
     def set_flags(self, result):
@@ -91,20 +92,73 @@ class CPU:
         if result == 0:
             self.zero = True
 
+    def clear(self):
+        # Cycle Warning
+        self.cycle_wait = 0
+
+        # Define registers
+        self.accumulator = byte_signed(0)
+        self.index_x = byte_signed(0)
+        self.index_y = byte_signed(0)
+        self.program_counter = unsigned_dual_byte(0)
+        self.stack_pointer = byte_signed(0)
+
+        # Status Registers, Top is most significant, bottom is least
+        self.negative = False
+        self.overflow = False
+        self.always1 = True
+        self.bFlag = False
+        self.decimal = False
+        self.interrupt_disable = False
+        self.zero = False
+        self.carry = False
+
+        # address space stuff
+
+        # $0000-$1FFF - RAM(and it's mirrors)
+        self.RAM = [byte_signed(0)] * hexToInt('0x0800')
+        self.RAM_mirror1 = self.RAM
+        self.RAM_mirror2 = self.RAM
+        self.RAM_mirror3 = self.RAM
+
+        # $2000 - $2007 - PPU Registers
+        # TODO - Add PPU Registers
+
+        # $2008 - $3FFF - Mirror of PPU Registers(for some reason?)
+
+        # $4000 - $4017 - APU and IO stuff
+        # $4018 - $401F - Testing Stuff
+
+        # $4020 - $FFFF - Cartridge Stuff
+        # - $6000 - $7FFF - Cartridge RAM(if present)
+        # - $8000 - $FFFF - Cartridge ROM
+
     def cycle(self):
         if self.cycle_wait > 0:
             self.cycle_wait -= 1
             return
-        match self.read(self.program_counter.get()):
-            case hexToInt('0x69'):
-                # Add with carry - Immediate
-                self.accumulator = self.accumulator + \
-                    self.read(self.program_counter + 1) + \
-                    (1 if self.carry else 0)
-                self.cycle_wait += 1
-            case hexToInt('0x65'):
-                # Add with carry - Zero Page
-                pass
-            case _:
-                # NOP Insturction
-                self.cycle_wait += 1
+        opcode = self.read(self.program_counter.get())
+        if opcode == hexToInt('0x69'):
+            # Add with carry - Immediate
+            self.accumulator = self.accumulator + \
+                self.read(self.program_counter.get() + 1) + \
+                (1 if self.carry else 0)
+            self.cycle_wait += 1
+        elif opcode == hexToInt('0x65'):
+            # Add with carry - Zero Page
+            self.accumulator = self.accumulator + \
+                self.read(self.read(self.program_counter.get() + 1)) + \
+                (1 if self.carry else 0)
+            self.cycle_wait += 2
+        elif opcode == hexToInt('0x75'):
+            # Add with carry - Zero Page + X
+            self.accumulator = self.accumulator + \
+                self.read(self.read((self.program_counter.get()) + 1) +
+                          self.index_x) + (1 if self.carry else 0)
+            self.cycle_wait += 1
+        elif opcode == hexToInt('0x6D'):
+            # Add with carry - Absolute
+            pass
+        else:
+            # NOP Insturction
+            self.cycle_wait += 1
