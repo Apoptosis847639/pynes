@@ -25,7 +25,8 @@ class testInstructions(unittest.TestCase):
                                 utils.byte_signed(utils.hexToInt('0x69')))
         test_instructions.write(utils.hexToInt(
             '0x00FD'), utils.byte_signed(10))
-        test_instructions.accumulator = 2
+        test_instructions.accumulator = 1
+        test_instructions.carry = True
         test_instructions.program_counter = utils.unsigned_dual_byte(
             utils.hexToInt('0x00FC'))
 
@@ -37,13 +38,21 @@ class testInstructions(unittest.TestCase):
     def test_ADC_ZPG(self):
         test_instructions.clear()
         test_instructions.write(utils.hexToInt(
-            '0x0040'), utils.byte_signed(utils.hexToInt('0x65')))
+            '0x0040'), utils.byte_unsigned(utils.hexToInt('0x65')))
         test_instructions.write(utils.hexToInt(
-            '0x0041'), utils.byte_signed(utils.hexToInt('0xFF')))
-        test_instructions.write(utils.hexToInt('0x00FF'), 10)
+            '0x0041'), utils.byte_unsigned(utils.hexToInt('0xFF')))
+        test_instructions.write(utils.hexToInt(
+            '0x00FF'), utils.byte_signed(10))
         test_instructions.accumulator = 2
+        test_instructions.carry = True
         test_instructions.program_counter = utils.unsigned_dual_byte(
             utils.hexToInt('0x0040'))
+
+        test_instructions.cycle()
+        test_instructions.cycle()
+        test_instructions.cycle()
+
+        self.assertEqual(13, test_instructions.accumulator)
 
 
 if __name__ == '__main__':
