@@ -134,6 +134,7 @@ class CPU:
         # - $8000 - $FFFF - Cartridge ROM
 
     def cycle(self):
+        self.program_counter += 1
         if self.cycle_wait > 0:
             self.cycle_wait -= 1
             return
