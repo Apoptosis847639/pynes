@@ -53,6 +53,31 @@ class byte_signed():
         return self.number
 
 
+class byte_unsigned():
+    def __init__(self, number):
+        self.number = clamp(number, 0, 255)
+
+    def set(self, new_number: int):
+        self.number = clamp(new_number, 0, 255)
+
+    def inc(self, inc_by: int):
+        if inc_by < 0:
+            self.dec(self, inc_by.__abs__)
+        if self.number + clamp(inc_by, 0, 510) > 255:
+            self.number += clamp(inc_by, 0, 510) - 255
+        else:
+            self.number += inc_by
+
+    def dec(self, dec_by: int):
+        if dec_by > 0:
+            self.inc(self, dec_by.__abs__())
+        elif self.number - clamp(dec_by, 0, 255) < 0:
+            self.number = clamp(dec_by, 0, 255) + 255
+
+    def get(self) -> int:
+        return self.number
+
+
 class unsigned_dual_byte():
     def __init__(self, number):
         if number > 65536:
