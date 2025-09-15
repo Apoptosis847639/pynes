@@ -3,6 +3,7 @@ import src.cpu as cpu
 import src.utils as utils
 
 test_cpu = cpu.CPU()
+test_instructions = cpu.CPU()
 
 
 class testCPU(unittest.TestCase):
@@ -15,6 +16,34 @@ class testCPU(unittest.TestCase):
         test_cpu.write(utils.hexToInt('0x0550'), utils.byte_signed(34))
 
         self.assertEqual(34, test_cpu.RAM[utils.hexToInt('0x0550')].get())
+
+
+class testInstructions(unittest.TestCase):
+    def test_ADC_I(self):
+        test_instructions.clear()
+        test_instructions.write(utils.hexToInt('0x00FC'),
+                                utils.byte_signed(utils.hexToInt('0x69')))
+        test_instructions.write(utils.hexToInt(
+            '0x00FD'), utils.byte_signed(10))
+        test_instructions.accumulator = 2
+        test_instructions.program_counter = utils.unsigned_dual_byte(
+            utils.hexToInt('0x00FC'))
+
+        test_instructions.cycle()
+        test_instructions.cycle()
+
+        self.assertEqual(12, test_instructions.accumulator)
+
+    def test_ADC_ZPG(self):
+        test_instructions.clear()
+        test_instructions.write(utils.hexToInt(
+            '0x0040'), utils.byte_signed(utils.hexToInt('0x65')))
+        test_instructions.write(utils.hexToInt(
+            '0x0041'), utils.byte_signed(utils.hexToInt('0xFF')))
+        test_instructions.write(utils.hexToInt('0x00FF'), 10)
+        test_instructions.accumulator = 2
+        test_instructions.program_counter = utils.unsigned_dual_byte(
+            utils.hexToInt('0x0040'))
 
 
 if __name__ == '__main__':
