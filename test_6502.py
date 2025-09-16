@@ -54,6 +54,32 @@ class testInstructions(unittest.TestCase):
 
         self.assertEqual(13, test_instructions.accumulator)
 
+    def test_ADC_ABS(self):
+        test_instructions.clear()
+        test_instructions.write(utils.hexToInt(
+            '0x25'), utils.byte_unsigned(utils.hexToInt('0x6D')))
+        test_instructions.write(utils.hexToInt(
+            '0x26'), utils.byte_unsigned(utils.hexToInt('0x08')))
+        test_instructions.write(utils.hexToInt(
+            '0x27'), utils.byte_unsigned(utils.hexToInt('0x07')))
+
+        test_instructions.write(utils.hexToInt(
+            '0x0708'), utils.byte_signed(2))
+        test_instructions.accumulator = 5
+        test_instructions.carry = False
+
+        test_instructions.program_counter = utils.unsigned_dual_byte(
+            utils.hexToInt('0x24'))
+
+        test_instructions.cycle()
+        test_instructions.cycle()
+        test_instructions.cycle()
+        test_instructions.cycle()
+        test_instructions.cycle()
+        test_instructions.cycle()
+
+        self.assertEqual(7, test_instructions.accumulator)
+
 
 if __name__ == '__main__':
     unittest.main()
