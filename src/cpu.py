@@ -1,4 +1,4 @@
-from .utils import byte_signed, unsigned_dual_byte, isInbetween, hexToInt
+from .utils import byte_signed, byte_unsigned, unsigned_dual_byte, isInbetween, hexToInt
 
 
 class CPU:
@@ -27,7 +27,7 @@ class CPU:
         # address space stuff
 
         # $0000-$1FFF - RAM(and it's mirrors)
-        self.RAM = [byte_signed(0)] * hexToInt('0x0800')
+        self.RAM = [byte_unsigned(0)] * hexToInt('0x0800')
         self.RAM_mirror1 = self.RAM
         self.RAM_mirror2 = self.RAM
         self.RAM_mirror3 = self.RAM
@@ -45,8 +45,11 @@ class CPU:
         # - $8000 - $FFFF - Cartridge ROM
 
     def read(self, address: int) -> int:
+
         # Reads a value from memory
         if isInbetween(address, 0, hexToInt('0x07FF')):
+            print("Reading at Address: " + str(hex(address)) +
+                  ". Value = " + str(hex(self.RAM[address].get())))
             return self.RAM[address].get()
         elif isInbetween(address, hexToInt('0x0800'), hexToInt('0x0FFF')):
             return self.RAM_mirror1[address - hexToInt('0x0800')].get()
@@ -55,9 +58,11 @@ class CPU:
         elif isInbetween(address, hexToInt('0x1800'), hexToInt('0x1FFF')):
             return self.RAM_mirror3[address - (hexToInt('0x0800') * 3)].get()
         else:
+            print("Emulator tried reading at address: " + hex(address) +
+                  ". But the address is unimplemented, bail out now!!!")
             raise NotImplementedError
 
-    def write(self, address: int, value: byte_signed):
+    def write(self, address: int, value: byte_signed | byte_unsigned):
         if isInbetween(address, 0, hexToInt('0x07FF')):
             self.RAM[address] = value
             self.RAM_mirror1 = self.RAM
@@ -116,7 +121,7 @@ class CPU:
         # address space stuff
 
         # $0000-$1FFF - RAM(and it's mirrors)
-        self.RAM = [byte_signed(0)] * hexToInt('0x0800')
+        self.RAM = [byte_unsigned(0)] * hexToInt('0x0800')
         self.RAM_mirror1 = self.RAM
         self.RAM_mirror2 = self.RAM
         self.RAM_mirror3 = self.RAM
@@ -134,8 +139,8 @@ class CPU:
         # - $8000 - $FFFF - Cartridge ROM
 
     def cycle(self):
-        self.program_counter += 1
         if self.cycle_wait > 0:
+            print(str(self.cycle_wait))
             self.cycle_wait -= 1
             return
         opcode = self.read(self.program_counter.get())
@@ -156,10 +161,15 @@ class CPU:
             self.accumulator = self.accumulator + \
                 self.read(self.read((self.program_counter.get()) + 1) +
                           self.index_x) + (1 if self.carry else 0)
-            self.cycle_wait += 1
+            self.cycle_wait += 3
         elif opcode == hexToInt('0x6D'):
             # Add with carry - Absolute
-            pass
+            self.accumulator = self.accumulator + self.readAbs() + (1 if self.carry else 0)
+            self.cycle_wait += 3
         else:
             # NOP Insturction
             self.cycle_wait += 1
+        self.program_counter.inc(1)
+
+    def readAbs(self) -> byte_unsigned | byte_signed:
+        return self.read(hexToInt(str(self.read(self.program_counter.get() + 2)) + str(self.read(self.program_counter.get() + 1) if self.read(self.program_counter.get() + 1) > 10 else "0" + str(self.read(self.program_counter.get() + 1)))))
